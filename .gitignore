@@ -1,0 +1,13 @@
+.webtest/
+artifacts/
+__pycache__/
+.pytest_cache/
+.venv/
+*.py[cod]
+.coverage
+htmlcov/
+dist/
+build/
+*.egg-info/
+.ruff_cache/
+

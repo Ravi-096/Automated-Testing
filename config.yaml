@@ -1,0 +1,59 @@
+base_url: "http://localhost:3000"
+
+crawl:
+  max_pages: 50
+  max_depth: 3
+  same_origin_allowlist:
+    - "http://localhost:3000"
+  denylist:
+    selectors:
+      - "[data-testid='logout']"
+      - "a[href*='logout']"
+      - "button.delete"
+    keywords:
+      - "delete"
+      - "remove"
+      - "logout"
+      - "sign out"
+      - "pay"
+      - "checkout"
+      - "purchase"
+  wait_until: "networkidle"
+  timeout_ms: 15000
+  auth:
+    enabled: false
+    login_url: "/#/login"
+    username_env: "WEBTEST_USERNAME"
+    password_env: "WEBTEST_PASSWORD"
+
+generators:
+  enabled:
+    - "form"
+    - "boundary"
+    - "path"
+    - "security"
+
+execution:
+  browsers:
+    - "chromium"
+  parallelism: 4
+  headless: true
+  timeout_ms: 15000
+  retries: 2
+  trace: true
+  screenshot_on_failure: true
+  video: false
+
+storage:
+  backend: "sqlite"
+  sqlite_path: ".webtest/webtest.db"
+  output_dir: ".webtest"
+
+gates:
+  baseline_path: "baseline.json"
+  max_new_failures: 0
+  max_critical_failures: 0
+  min_pass_rate: 0.85
+  min_page_coverage: 0.80
+  allow_flaky: true
+

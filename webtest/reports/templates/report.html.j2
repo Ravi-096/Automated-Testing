@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>webtest Report — {{ run.run_id }}</title>
+  <style>
+    :root {
+      --bg: #f6f8fa;
+      --card: #ffffff;
+      --border: #d0d7de;
+      --text: #1f2328;
+      --muted: #656d76;
+      --pass: #1a7f37;
+      --pass-bg: #dafbe1;
+      --fail: #cf222e;
+      --fail-bg: #ffebe9;
+      --flaky: #9a6700;
+      --flaky-bg: #fff8c5;
+      --skip: #57606a;
+      --skip-bg: #eaeef2;
+      --accent: #0969da;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 2rem;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container { max-width: 1180px; margin: 0 auto; }
+    header.summary {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    h1, h2, h3 { margin: 0 0 0.5rem 0; }
+    .meta { color: var(--muted); font-size: 0.9rem; }
+    .badge {
+      display: inline-block;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+    }
+    .badge-passed { background: var(--pass-bg); color: var(--pass); }
+    .badge-failed, .badge-error { background: var(--fail-bg); color: var(--fail); }
+    .badge-flaky { background: var(--flaky-bg); color: var(--flaky); }
+    .badge-skipped { background: var(--skip-bg); color: var(--skip); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 1rem;
+      margin: 1rem 0 1.5rem 0;
+    }
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+    }
+    .stat-label { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; }
+    .stat-value { font-size: 1.5rem; font-weight: 700; margin-top: 0.2rem; }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1.25rem;
+      margin-bottom: 1.5rem;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 0.55rem 0.65rem; border-bottom: 1px solid var(--border); }
+    th { background: #f3f4f6; font-weight: 600; }
+    details.case-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 0.85rem;
+      background: var(--card);
+    }
+    details.case-card summary {
+      cursor: pointer;
+      padding: 0.85rem 1rem;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+    }
+    .case-body {
+      padding: 1rem;
+      border-top: 1px solid var(--border);
+      background: #fafbfc;
+    }
+    .kv-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+    pre, code {
+      background: #f0f2f5;
+      padding: 0.15rem 0.35rem;
+      border-radius: 4px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.85rem;
+    }
+    pre { padding: 0.75rem; overflow-x: auto; white-space: pre-wrap; }
+    .screenshot-thumb {
+      max-width: 480px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      display: block;
+      margin-top: 0.5rem;
+    }
+    .note {
+      padding: 0.65rem 0.85rem;
+      background: #eef5ff;
+      border-left: 4px solid var(--accent);
+      border-radius: 4px;
+      margin: 0.75rem 0;
+      font-size: 0.9rem;
+    }
+    footer {
+      margin-top: 2rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header class="summary">
+    <div class="header-top">
+      <div>
+        <h1>webtest Execution Report</h1>
+        <div class="meta">
+          Target: <code>{{ run.target_url }}</code> |
+          Run ID: <code>{{ run.run_id }}</code> |
+          Started: {{ run.started_at.isoformat() }} |
+          Duration: {{ "%.2f"|format(run.duration) }}s
+        </div>
+      </div>
+      <div>
+        <span class="badge {% if gate.passed %}badge-passed{% else %}badge-failed{% endif %}">
+          Gate: {{ "PASSED" if gate.passed else "FAILED" }}
+        </span>
+      </div>
+    </div>
+    <div class="note">{{ gate.baseline_note }}</div>
+  </header>
+
+  <section class="grid">
+    <div class="stat-card">
+      <div class="stat-label">Total / Executed</div>
+      <div class="stat-value">{{ gate.total_cases }} / {{ gate.executed_cases }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Passed / Flaky</div>
+      <div class="stat-value">{{ gate.passed_cases }} / {{ gate.flaky_cases }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Failed / Error</div>
+      <div class="stat-value">{{ gate.failed_cases }} / {{ gate.error_cases }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Pass Rate</div>
+      <div class="stat-value">{{ "%.1f"|format(gate.pass_rate * 100) }}%</div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Discovered-Model Coverage</h2>
+    <div class="grid">
+      <div class="stat-card">
+        <div class="stat-label">Page Coverage</div>
+        <div class="stat-value">{{ "%.1f"|format(coverage.page_coverage.ratio * 100) }}%</div>
+        <div class="meta">{{ coverage.page_coverage.covered }} / {{ coverage.page_coverage.total }} pages</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Form Coverage</div>
+        <div class="stat-value">{{ "%.1f"|format(coverage.form_coverage.ratio * 100) }}%</div>
+        <div class="meta">{{ coverage.form_coverage.covered }} / {{ coverage.form_coverage.total }} forms</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Field Coverage</div>
+        <div class="stat-value">{{ "%.1f"|format(coverage.field_coverage.ratio * 100) }}%</div>
+        <div class="meta">{{ coverage.field_coverage.covered }} / {{ coverage.field_coverage.total }} fields</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Transition Coverage</div>
+        <div class="stat-value">{{ "%.1f"|format(coverage.transition_coverage.ratio * 100) }}%</div>
+        <div class="meta">{{ coverage.transition_coverage.covered }} / {{ coverage.transition_coverage.total }} transitions</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Quality Gate Checks</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Check</th>
+          <th>Status</th>
+          <th>Actual</th>
+          <th>Threshold</th>
+          <th>Details</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for chk in gate.checks %}
+        <tr>
+          <td><code>{{ chk.name }}</code></td>
+          <td>
+            {% if chk.skipped %}
+              <span class="badge badge-skipped">skipped</span>
+            {% elif chk.passed %}
+              <span class="badge badge-passed">passed</span>
+            {% else %}
+              <span class="badge badge-failed">failed</span>
+            {% endif %}
+          </td>
+          <td><code>{{ chk.actual }}</code></td>
+          <td><code>{{ chk.threshold }}</code></td>
+          <td>{{ chk.message }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="panel">
+    <h2>Breakdowns</h2>
+    <div class="kv-grid">
+      <div>
+        <h3>By Status</h3>
+        <table>
+          <thead><tr><th>Status</th><th>Count</th></tr></thead>
+          <tbody>
+            {% for row in breakdowns.status %}
+            <tr><td>{{ row.name }}</td><td>{{ row.count }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div>
+        <h3>By Technique</h3>
+        <table>
+          <thead><tr><th>Technique</th><th>Pass</th><th>Fail</th><th>Flaky</th><th>Total</th></tr></thead>
+          <tbody>
+            {% for row in breakdowns.technique %}
+            <tr>
+              <td>{{ row.name }}</td><td>{{ row.passed }}</td>
+              <td>{{ row.failed + row.error }}</td><td>{{ row.flaky }}</td><td>{{ row.total }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div>
+        <h3>By Severity</h3>
+        <table>
+          <thead><tr><th>Severity</th><th>Pass</th><th>Fail</th><th>Flaky</th><th>Total</th></tr></thead>
+          <tbody>
+            {% for row in breakdowns.severity %}
+            <tr>
+              <td>{{ row.name }}</td><td>{{ row.passed }}</td>
+              <td>{{ row.failed + row.error }}</td><td>{{ row.flaky }}</td><td>{{ row.total }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <h3>By Page</h3>
+    <table>
+      <thead><tr><th>Page</th><th>Pass</th><th>Fail</th><th>Flaky</th><th>Skip</th><th>Total</th></tr></thead>
+      <tbody>
+        {% for row in breakdowns.page %}
+        <tr>
+          <td><code>{{ row.name }}</code></td>
+          <td>{{ row.passed }}</td>
+          <td>{{ row.failed + row.error }}</td>
+          <td>{{ row.flaky }}</td>
+          <td>{{ row.skipped }}</td>
+          <td>{{ row.total }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="panel">
+    <h2>Failures &amp; Flaky Cases ({{ attention_cards|length }})</h2>
+    {% if not attention_cards %}
+      <p>No failures, errors, or flaky cases recorded in this run.</p>
+    {% endif %}
+    {% for card in attention_cards %}
+      <details class="case-card" open>
+        <summary>
+          <span>[{{ card.severity|upper }}] {{ card.title }} (<code>{{ card.case_id }}</code>)</span>
+          <span class="badge badge-{{ card.status }}">{{ card.status }}</span>
+        </summary>
+        <div class="case-body">
+          <div class="meta">
+            Page: <code>{{ card.page }}</code> |
+            Technique: <code>{{ card.technique }}</code> |
+            Type: <code>{{ card.type }}</code> |
+            Duration: {{ "%.2f"|format(card.duration) }}s
+          </div>
+          <p><strong>Replay:</strong> <code>{{ card.replay_cmd }}</code></p>
+
+          <div class="kv-grid">
+            <div>
+              <h4>Expected</h4>
+              <ul>
+                {% for exp in card.expected_summary %}
+                  <li><code>{{ exp }}</code></li>
+                {% endfor %}
+              </ul>
+            </div>
+            <div>
+              <h4>Actual</h4>
+              <p><strong>{{ card.error_summary or "Passed after retry" }}</strong></p>
+              {% if card.error_detail %}
+                <pre>{{ card.error_detail }}</pre>
+              {% endif %}
+            </div>
+          </div>
+
+          <h4>Steps</h4>
+          <ol>
+            {% for step in card.steps %}
+              <li><code>{{ step.action }}</code> <code>{{ step.target }}</code>{% if step.value is not none %} = <code>{{ step.value }}</code>{% endif %}</li>
+            {% endfor %}
+          </ol>
+
+          {% if card.console_errors %}
+            <h4>Console / Page Errors</h4>
+            <ul>{% for err in card.console_errors %}<li><code>{{ err }}</code></li>{% endfor %}</ul>
+          {% endif %}
+
+          {% if card.failed_requests %}
+            <h4>Failed Network Requests (&gt;= 400)</h4>
+            <ul>
+              {% for req in card.failed_requests %}
+                <li><code>{{ req.method }} {{ req.url }}</code> &rarr; HTTP {{ req.status }}</li>
+              {% endfor %}
+            </ul>
+          {% endif %}
+
+          <h4>Attempt History</h4>
+          <table>
+            <thead><tr><th>Attempt</th><th>Status</th><th>Duration</th><th>Fallback Locator</th><th>Summary</th></tr></thead>
+            <tbody>
+              {% for att in card.attempts %}
+              <tr>
+                <td>#{{ att.attempt }}</td>
+                <td>{{ att.status }}</td>
+                <td>{{ "%.2f"|format(att.duration) }}s</td>
+                <td>{{ "yes" if att.used_fallback_locator else "no" }}</td>
+                <td>{{ att.error_summary or "ok" }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+
+          <h4>Artifacts</h4>
+          <ul>
+            {% for tr in card.traces %}
+              <li>Trace: <a href="{{ tr }}">{{ tr }}</a></li>
+            {% endfor %}
+            {% for vid in card.videos %}
+              <li>Video: <a href="{{ vid }}">{{ vid }}</a></li>
+            {% endfor %}
+            {% for shot in card.screenshots %}
+              <li>
+                Screenshot: <a href="{{ shot }}">{{ shot }}</a>
+                <img class="screenshot-thumb" src="{{ shot }}" alt="Failure screenshot for {{ card.case_id }}">
+              </li>
+            {% endfor %}
+          </ul>
+        </div>
+      </details>
+    {% endfor %}
+  </section>
+
+  <section class="panel">
+    <h2>All Test Cases ({{ all_cards|length }})</h2>
+    <table>
+      <thead><tr><th>ID</th><th>Technique</th><th>Severity</th><th>Page</th><th>Status</th><th>Duration</th></tr></thead>
+      <tbody>
+        {% for card in all_cards %}
+        <tr>
+          <td><code>{{ card.case_id }}</code></td>
+          <td>{{ card.technique }}</td>
+          <td>{{ card.severity }}</td>
+          <td><code>{{ card.page }}</code></td>
+          <td><span class="badge badge-{{ card.status }}">{{ card.status }}</span></td>
+          <td>{{ "%.2f"|format(card.duration) }}s</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <footer>
+    <strong>Coverage Disclaimer:</strong> Coverage metrics above (page, form, field, and transition coverage)
+    are relative to the discovered application model (<code>AppModel</code>), not source code coverage.
+    Config hash: <code>{{ run.config_hash }}</code>.
+  </footer>
+</div>
+</body>
+</html>
+
